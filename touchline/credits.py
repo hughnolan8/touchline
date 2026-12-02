@@ -92,3 +92,20 @@ def next_reset(at: str, reset_day: int) -> str:
             return reset.isoformat()
         year, month = (year + 1, 1) if month == 12 else (year, month + 1)
     raise AssertionError("unreachable")
+
+
+def known_remaining(stored: dict | None, at: str, reset_day: int) -> int | None:
+    """Credits left as last reported, or None (unknown) if a monthly reset has passed since.
+
+    The count only refreshes when a request is made, so a stale 0 must not block the first
+    request after the reset.
+    """
+    if not stored or stored.get("remaining") is None:
+        return None
+    checked = stored.get("checked_at")
+    if not checked:
+        return None
+    reset = datetime.fromisoformat(next_reset(checked, reset_day))
+    if reset <= datetime.fromisoformat(at):
+        return None
+    return int(stored["remaining"])

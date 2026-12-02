@@ -45,3 +45,11 @@ def test_next_reset_rolls_over_months_and_clamps_short_months():
     assert credits.next_reset("2026-12-20T21:00:00+00:00", 1) == "2027-01-01T00:00:00+00:00"
     assert credits.next_reset("2027-02-02T00:00:00+00:00", 31) == "2027-02-28T00:00:00+00:00"
     assert credits.next_reset("2026-11-10T00:00:00+00:00", 15) == "2026-11-15T00:00:00+00:00"
+
+
+def test_known_remaining_forgets_a_count_from_before_the_monthly_reset():
+    stale = {"remaining": 0, "checked_at": "2026-11-29T13:07:00+00:00"}
+    assert credits.known_remaining(stale, "2026-11-30T23:59:00+00:00", 1) == 0
+    assert credits.known_remaining(stale, "2026-12-02T17:00:00+00:00", 1) is None
+    assert credits.known_remaining({"remaining": 7}, "2026-12-02T17:00:00+00:00", 1) is None
+    assert credits.known_remaining(None, "2026-12-02T17:00:00+00:00", 1) is None

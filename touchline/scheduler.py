@@ -140,8 +140,11 @@ def run(at: str, src: Sources) -> dict:
     # Entry refreshes follow the credit plan: shared per league slot, biggest slots first.
     if need_entry and config().odds_api_key and (due := odds.entry_due(at)):
         _step(src, "odds", odds.refresh_odds, due, at, src.fetch_odds)
-    if need_entry and config().betfair_app_key and (late := odds.betfair_due(need_entry, at)):
-        _step(src, "betfair", odds.refresh_betfair, late, at, src.fetch_betfair)
+    if need_entry and (late := odds.betfair_due(need_entry, at)):
+        if config().betfair_app_key:
+            _step(src, "betfair", odds.refresh_betfair, late, at, src.fetch_betfair)
+        else:
+            log.warning("betfair skipped (BETFAIR_* not set); unpriced leagues=%s", sorted(late))
     with connect() as conn:
         summary["entries"] = sum(
             bool(ledger.snapshot(conn, m["id"], "entry", at, s.max_quote_age))
