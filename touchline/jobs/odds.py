@@ -126,11 +126,11 @@ def entry_due(at: str) -> set[str]:
             if forecast and kickoff > credits.shift(at, window.decide_cutoff):
                 waiting.append((league, kickoff))
         horizon = conn.execute("SELECT max(kickoff) FROM matches").fetchone()[0] or at
-        remaining = (get_setting(conn, "odds_api") or {}).get("remaining")
+        stored = get_setting(conn, "odds_api")
     plan = credits.slots(waiting, {lg: w for lg, (_, w) in windows.items()}, _margin())
     cfg = config()
     available = credits.budget(
-        int(remaining) if remaining is not None else None,
+        credits.known_remaining(stored, at, cfg.odds_reset_day),
         at,
         horizon,
         credits.next_reset(at, cfg.odds_reset_day),

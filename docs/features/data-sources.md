@@ -33,7 +33,9 @@ Files: `touchline/sources/*` (`football_data.py` first), `touchline/jobs/ingest.
     one refresh, timed for when the last of them enters its window;
   - credits left (from the API's `x-requests-remaining`) are paced to the next monthly reset
     (`ODDS_RESET_DAY`, default 1), holding back a share for days whose fixtures are not yet
-    published; when they cannot cover every slot, the slots with most fixtures win.
+    published; when they cannot cover every slot, the slots with most fixtures win. A count
+    reported before the latest reset is treated as unknown, so the first request after a reset
+    goes ahead and reads the new balance.
   Unless `ODDS_CLOSING_REFRESH=0`, a league is also refreshed once in its closing window.
   `ODDS_MAX_REQUESTS_PER_DAY` is a hard runaway guard. Production (`fly.toml`) runs the free
   500-credit plan with `ODDS_REFRESH_HOURS=8760` (background refresh off) and
@@ -46,6 +48,7 @@ Files: `touchline/sources/*` (`football_data.py` first), `touchline/jobs/ingest.
   two requests per league. The Odds API credit plan runs first and is unchanged; Betfair only
   fills what it left, so bets keep coming when credits run out. Exchange prices are stored as
   bookmaker "Betfair Exchange", net of 5% commission, and only with at least £2 available to
-  back. Team spellings and quarantine use the source name `betfair`.
+  back. Team spellings and quarantine use the source name `betfair`. Without the credentials the
+  scheduler logs `betfair skipped` whenever a fixture reaches that point unpriced.
 - **Players across sources.** FotMob names are matched to Understat players by exact normalised
   name within the team. Unmatched players count at the league baseline rate.
